@@ -1,0 +1,57 @@
+:root {
+  --bg: #f3efe4;
+  --ink: #1d261f;
+  --muted: #5d675f;
+  --line: #d7d0c0;
+  --card: #fffdf7;
+  --accent: #1d3b2a;
+  font-family: "Iowan Old Style", Palatino, serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--bg); }
+button, input, select { font: inherit; }
+.app { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 64px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+nav { display: flex; gap: 14px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a.active { color: var(--ink); border-bottom: 2px solid var(--accent); }
+h1 { font-size: clamp(32px, 6vw, 52px); margin: 0 0 18px; }
+h2 { margin: 28px 0 10px; }
+.eyebrow { letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-size: 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.cards article, .journal, .entries article {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.cards span { display: block; color: var(--muted); margin-bottom: 8px; }
+.cards b { font-size: 28px; }
+label { display: grid; gap: 6px; margin-bottom: 12px; color: var(--muted); }
+input, select {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.line, .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.line select, .line input, .row input, .row select { width: auto; }
+.line select:first-child { flex: 1; min-width: 180px; }
+.line input { width: 120px; }
+.btn {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 999px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.error { color: #9b2c2c; }
+table { width: 100%; border-collapse: collapse; background: var(--card); }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.entries { display: grid; gap: 12px; margin-top: 28px; }
+.entries header { margin: 0 0 8px; }
