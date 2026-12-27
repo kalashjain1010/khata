@@ -1,0 +1,13 @@
+{
+  "name": "khata",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc -p tsconfig.json && vite build",
+    "start": "node --experimental-strip-types server/index.ts",
+    "lint": "oxlint",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  }
+}
