@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { openDb } from './db.ts'
+import { openStore } from './db.ts'
 import {
   addAccount,
   LedgerError,
@@ -20,7 +20,7 @@ const PORT = Number(process.env.PORT || 8788)
 const DEV = process.env.KHATA_DEV === '1'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST = join(ROOT, 'dist')
-const db = openDb(join(ROOT, 'data', 'khata.sqlite'))
+const db = await openStore()
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -62,30 +62,30 @@ function serveStatic(url: string, res: import('node:http').ServerResponse) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || '/', `http://localhost:${PORT}`)
-    if (req.method === 'GET' && url.pathname === '/api/accounts') return json(res, 200, listAccounts(db))
+    if (req.method === 'GET' && url.pathname === '/api/accounts') return json(res, 200, await listAccounts(db))
     if (req.method === 'POST' && url.pathname === '/api/accounts') {
       const body = await readBody(req)
-      addAccount(db, String(body.code || ''), String(body.name || ''), body.type as AccountType)
-      return json(res, 201, listAccounts(db))
+      await addAccount(db, String(body.code || ''), String(body.name || ''), body.type as AccountType)
+      return json(res, 201, await listAccounts(db))
     }
-    if (req.method === 'GET' && url.pathname === '/api/entries') return json(res, 200, listEntries(db))
+    if (req.method === 'GET' && url.pathname === '/api/entries') return json(res, 200, await listEntries(db))
     if (req.method === 'POST' && url.pathname === '/api/entries') {
       const body = (await readBody(req)) as unknown as EntryInput
-      const id = postEntry(db, body)
+      const id = await postEntry(db, body)
       return json(res, 201, { id })
     }
     if (req.method === 'POST' && url.pathname.startsWith('/api/entries/') && url.pathname.endsWith('/reverse')) {
       const id = Number(url.pathname.split('/')[3])
       const body = await readBody(req)
       const date = String(body.date || new Date().toISOString().slice(0, 10))
-      return json(res, 201, { id: reverseEntry(db, id, date) })
+      return json(res, 201, { id: await reverseEntry(db, id, date) })
     }
     if (req.method === 'GET' && url.pathname === '/api/reports/trial-balance') {
-      return json(res, 200, trialBalance(db))
+      return json(res, 200, await trialBalance(db))
     }
     if (req.method === 'GET' && url.pathname === '/api/reports/pnl') {
       const month = url.searchParams.get('month') || new Date().toISOString().slice(0, 7)
-      return json(res, 200, profitAndLoss(db, month))
+      return json(res, 200, await profitAndLoss(db, month))
     }
     if (url.pathname.startsWith('/api/')) return json(res, 404, { error: 'Not found' })
     serveStatic(req.url || '/', res)
@@ -95,6 +95,10 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, () => {
-  console.log(`Khata server on http://localhost:${PORT}`)
-})
+export default server
+
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log(`Khata server on http://localhost:${PORT}`)
+  })
+}

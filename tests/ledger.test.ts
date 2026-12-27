@@ -7,7 +7,7 @@ import { openDb } from '../server/db.ts'
 import { listAccounts, postEntry, profitAndLoss, reverseEntry, trialBalance } from '../server/ledger.ts'
 import { rupeesToPaise } from '../server/money.ts'
 
-function fresh() {
+async function fresh() {
   const dir = mkdtempSync(join(tmpdir(), 'khata-'))
   return openDb(join(dir, 'khata.sqlite'))
 }
@@ -19,12 +19,12 @@ describe('ledger', () => {
     assert.equal(rupeesToPaise('12.505'), null)
   })
 
-  it('rejects an unbalanced entry and writes nothing', () => {
-    const db = fresh()
-    const accounts = listAccounts(db)
+  it('rejects an unbalanced entry and writes nothing', async () => {
+    const db = await fresh()
+    const accounts = await listAccounts(db)
     const cash = accounts.find((a) => a.code === '1000')!
     const salary = accounts.find((a) => a.code === '4000')!
-    assert.throws(() =>
+    await assert.rejects(() =>
       postEntry(db, {
         date: '2026-12-01',
         memo: 'Salary',
@@ -34,16 +34,16 @@ describe('ledger', () => {
         ],
       }),
     )
-    assert.equal(trialBalance(db).debit, 0)
+    assert.equal((await trialBalance(db)).debit, 0)
   })
 
-  it('posts salary and rent, then reverses rent', () => {
-    const db = fresh()
-    const accounts = listAccounts(db)
+  it('posts salary and rent, then reverses rent', async () => {
+    const db = await fresh()
+    const accounts = await listAccounts(db)
     const bank = accounts.find((a) => a.code === '1010')!
     const salary = accounts.find((a) => a.code === '4000')!
     const rent = accounts.find((a) => a.code === '5100')!
-    postEntry(db, {
+    await postEntry(db, {
       date: '2026-12-01',
       memo: 'December salary',
       lines: [
@@ -51,7 +51,7 @@ describe('ledger', () => {
         { accountId: salary.id, debit: 0, credit: 5000000 },
       ],
     })
-    const rentId = postEntry(db, {
+    const rentId = await postEntry(db, {
       date: '2026-12-02',
       memo: 'Rent',
       lines: [
@@ -59,14 +59,14 @@ describe('ledger', () => {
         { accountId: bank.id, debit: 0, credit: 1500000 },
       ],
     })
-    let tb = trialBalance(db)
+    let tb = await trialBalance(db)
     assert.equal(tb.balanced, true)
     assert.equal(tb.accounts.find((a) => a.code === '1010')?.debit, 3500000)
-    const pnl = profitAndLoss(db, '2026-12')
+    const pnl = await profitAndLoss(db, '2026-12')
     assert.equal(pnl.profit, 3500000)
-    reverseEntry(db, rentId, '2026-12-03')
-    tb = trialBalance(db)
+    await reverseEntry(db, rentId, '2026-12-03')
+    tb = await trialBalance(db)
     assert.equal(tb.accounts.find((a) => a.code === '1010')?.debit, 5000000)
-    assert.equal(profitAndLoss(db, '2026-12').profit, 5000000)
+    assert.equal((await profitAndLoss(db, '2026-12')).profit, 5000000)
   })
 })
